@@ -44,6 +44,18 @@ class EventForm(forms.ModelForm):
             }),
         }
 
+    def clean_title(self):
+        title = (self.cleaned_data.get('title') or '').strip()
+        if not title:
+            raise forms.ValidationError('Event title is required.')
+        return title
+
+    def clean_venue(self):
+        venue = (self.cleaned_data.get('venue') or '').strip()
+        if not venue:
+            raise forms.ValidationError('Event venue is required.')
+        return venue
+
     def clean_date_time(self):
         date_time = self.cleaned_data.get('date_time')
         if date_time and date_time < timezone.now():
@@ -52,8 +64,8 @@ class EventForm(forms.ModelForm):
 
     def clean_capacity(self):
         capacity = self.cleaned_data.get('capacity')
-        if capacity is not None and capacity <= 0:
-            raise forms.ValidationError('Event capacity must be at least 1 attendee.')
+        if capacity is None or capacity <= 0:
+            raise forms.ValidationError('Event capacity must be greater than zero.')
         return capacity
 
 
@@ -69,3 +81,9 @@ class RSVPForm(forms.ModelForm):
                 'class': 'form-control form-select',
             })
         }
+
+    def clean_status(self):
+        status = self.cleaned_data.get('status')
+        if status not in RSVP.Status.values:
+            raise forms.ValidationError('Invalid RSVP status selected.')
+        return status

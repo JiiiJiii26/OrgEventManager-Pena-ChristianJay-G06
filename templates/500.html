@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Server Error (500){% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 3.5rem auto; text-align: center;">
+  <div class="card" style="padding: 3rem 2rem;">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background-color: var(--alert-danger-bg); color: var(--alert-danger-text); margin-bottom: 1.25rem;">
+      <svg style="width: 36px; height: 36px; fill: currentColor;" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+      </svg>
+    </div>
+
+    <div style="margin-bottom: 0.75rem;">
+      <span class="badge" style="background-color: var(--alert-danger-bg); color: var(--alert-danger-text); border: 1px solid var(--alert-danger-border); font-size: 0.85rem; padding: 0.35rem 0.85rem;">Error 500</span>
+    </div>
+
+    <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.75rem;">
+      Server Error
+    </h1>
+
+    <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.7; max-width: 480px; margin: 0 auto 2rem;">
+      Something unexpected went wrong on our server while processing your request. Please try again in a moment or return to the home page.
+    </p>
+
+    <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+      <a href="{% url 'accounts:home' %}" class="btn btn-primary">
+        &larr; Return to Home
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

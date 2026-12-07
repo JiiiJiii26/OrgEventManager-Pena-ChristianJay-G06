@@ -19,11 +19,15 @@
   </div>
 
   <div style="display: flex; gap: 0.75rem;">
-    {% if user.is_officer %}
+    {% if user.is_superuser or user.is_officer and event.created_by_id == user.id %}
       <a href="{% url 'events:event_update' event.pk %}" class="btn btn-outline btn-sm">Edit Event</a>
       <a href="{% url 'events:event_delete' event.pk %}" class="btn btn-secondary btn-sm" style="color: #b91c1c;">Delete</a>
     {% endif %}
-    <a href="{% url 'events:upcoming_events' %}" class="btn btn-secondary btn-sm">&larr; Back to Events</a>
+    {% if user.is_officer %}
+      <a href="{% url 'events:officer_event_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Managed Events</a>
+    {% else %}
+      <a href="{% url 'events:upcoming_events' %}" class="btn btn-secondary btn-sm">&larr; Back to Events</a>
+    {% endif %}
   </div>
 </div>
 
@@ -113,30 +117,36 @@
           {% endif %}
         </div>
 
-        {% if event.is_full and user_rsvp.status != 'GOING' %}
-          <div class="alert alert-warning" style="font-size: 0.88rem; margin-bottom: 1.25rem;">
-            <span>This event has reached its maximum capacity ({{ event.capacity }} attendees). You can mark "Not Going" or check back later if a spot opens.</span>
+        {% if user.is_member or user.is_superuser %}
+          {% if event.is_full and user_rsvp.status != 'GOING' %}
+            <div class="alert alert-warning" style="font-size: 0.88rem; margin-bottom: 1.25rem;">
+              <span>This event has reached its maximum capacity ({{ event.capacity }} attendees). You can mark "Not Going" or check back later if a spot opens.</span>
+            </div>
+          {% endif %}
+
+          <form method="POST" action="{% url 'events:rsvp_event' event.pk %}">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label">Update Attendance:</label>
+              <select name="status" class="form-control form-select">
+                <option value="GOING" {% if user_rsvp.status == 'GOING' %}selected{% endif %}>
+                  Going (Confirm Attendance)
+                </option>
+                <option value="NOT_GOING" {% if user_rsvp.status == 'NOT_GOING' %}selected{% endif %}>
+                  Not Going (Decline)
+                </option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" {% if event.is_full and user_rsvp.status != 'GOING' %}disabled{% endif %}>
+              Save RSVP
+            </button>
+          </form>
+        {% else %}
+          <div class="alert alert-info" style="font-size: 0.88rem; margin-bottom: 0;">
+            <span>Officer accounts manage events and inspect rosters rather than submitting member RSVPs.</span>
           </div>
         {% endif %}
-
-        <form method="POST" action="{% url 'events:rsvp_event' event.pk %}">
-          {% csrf_token %}
-          <div class="form-group">
-            <label class="form-label">Update Attendance:</label>
-            <select name="status" class="form-control form-select">
-              <option value="GOING" {% if user_rsvp.status == 'GOING' %}selected{% endif %}>
-                Going (Confirm Attendance)
-              </option>
-              <option value="NOT_GOING" {% if user_rsvp.status == 'NOT_GOING' %}selected{% endif %}>
-                Not Going (Decline)
-              </option>
-            </select>
-          </div>
-
-          <button type="submit" class="btn btn-primary btn-block" {% if event.is_full and user_rsvp.status != 'GOING' %}disabled{% endif %}>
-            Save RSVP
-          </button>
-        </form>
       </div>
     </div>
   </div>
