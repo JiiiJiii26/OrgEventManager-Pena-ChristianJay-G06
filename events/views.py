@@ -155,20 +155,6 @@ def attendance_tracker(request):
     })
 
 
-@login_required
-@officer_required
-def export_reports(request):
-    """
-    Officer Export Reports stub / placeholder.
-    """
-    return render(request, 'events/placeholder.html', {
-        'feature_title': 'Export Attendance & Event Reports',
-        'badge_label': 'Officer Feature',
-        'description': 'Automated PDF/CSV attendance rosters and analytical summaries will be exported here.',
-        'back_url': 'accounts:officer_dashboard',
-    })
-
-
 # ==============================================================================
 # Member & Shared Event Views
 # ==============================================================================

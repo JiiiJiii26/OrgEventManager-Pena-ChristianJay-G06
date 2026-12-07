@@ -3,7 +3,8 @@
 > **Repository Name: OrgEventManager-Pena-ChristianJay-G06**  
 > Student Organization Event & Attendance Management System  
 > Phase 1: Project Setup + Account Feature  
-> Phase 2: Core Feature (Vertical Slice) — Event Management & RSVP Attendance Tracking
+> Phase 2: Core Feature (Vertical Slice) — Event Management & RSVP Attendance Tracking  
+> Phase 3: Hardening of Core Features, Custom Error Pages & Automated Testing
 
 ---
 
@@ -51,6 +52,9 @@ Development strictly adheres to GitFlow conventions:
 - **`develop`**: Persistent integration branch where feature branches merge.
 - **`feature/event-crud`**: Feature branch containing Event model, Officer CRUD views, forms, and templates.
 - **`feature/rsvp-tracking`**: Feature branch containing RSVP model, Member attendance views, event detail, and attendee rosters.
+- **`hardening/security-and-validation`**: Phase 3 security hardening (IDOR protection, atomic transactions, query optimization, custom `404`/`500` pages, form/model validation).
+- **`test/core-feature-tests`**: Phase 3 comprehensive automated test suite (`events/tests.py`).
+- **`fix/pd2-outstanding-issues`**: Phase 3 cleanup of PD2 placeholders, dashboard metrics, documentation, and PD3 Hardening Report.
 
 All feature branches are retained on the remote repository (`origin`) for review and verification.
 
@@ -131,6 +135,22 @@ python manage.py seed_data
 
 ### 6. Run the Development Server
 ```powershell
-python manage.py runserver
+python manage.py runserver 8080
 ```
-Visit **`http://127.0.0.1:8000/`** in your browser.
+Visit **`http://127.0.0.1:8080/`** in your browser.
+
+---
+
+## 🧪 Running Automated Tests
+
+To verify authentication, role-based access control, object-level IDOR protections, Event CRUD validation, RSVP capacity/duplicate rules, cascade integrity, and custom error handlers, run:
+
+```powershell
+python manage.py test
+```
+
+> **Supabase Session Pooler Note**:  
+> If your `.env` uses Supabase's Supavisor Session Pooler and `DROP DATABASE test_postgres` hits an active pooler session during teardown, use `--keepdb` to reuse the Supabase test database cleanly:
+> ```powershell
+> python manage.py test --keepdb
+> ```
