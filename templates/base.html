@@ -27,8 +27,8 @@
               <!-- Officer Specific Navigation -->
               <li><a href="{% url 'accounts:officer_dashboard' %}" class="nav-link {% if active_tab == 'officer_dashboard' %}active{% endif %}">Dashboard</a></li>
               <li><a href="{% url 'events:create_event' %}" class="nav-link">Create Event</a></li>
+              <li><a href="{% url 'events:officer_event_list' %}" class="nav-link">Manage Events</a></li>
               <li><a href="{% url 'events:attendance_tracker' %}" class="nav-link">Attendance</a></li>
-              <li><a href="{% url 'events:export_reports' %}" class="nav-link">Reports</a></li>
             {% else %}
               <!-- Member Specific Navigation -->
               <li><a href="{% url 'accounts:member_dashboard' %}" class="nav-link {% if active_tab == 'member_dashboard' %}active{% endif %}">Dashboard</a></li>
@@ -90,7 +90,7 @@
   <footer class="footer">
     <div class="nav-container" style="justify-content: center; flex-direction: column; gap: 0.3rem;">
       <p><strong>OrgEventManager</strong> &copy; 2026 Student Organization Event &amp; Attendance Manager</p>
-      <p style="font-size: 0.8rem; color: var(--text-muted);">Phase 1: Project Setup + Account Feature with Supabase PostgreSQL</p>
+      <p style="font-size: 0.8rem; color: var(--text-muted);">Role-Based Event Management &amp; Attendance Tracking with Supabase PostgreSQL</p>
     </div>
   </footer>
 

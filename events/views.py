@@ -1,15 +1,19 @@
 """
-Views for Events app - Phase 2 Core Feature.
-Implements Officer Event CRUD, Member RSVP attendance marking, and detail rosters.
+Views for Events app - Hardened Event Management & RSVP Tracking.
+Implements Officer Event CRUD with IDOR protection, atomic transactions,
+strict role checks, query optimization, and Member RSVP attendance tracking.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from accounts.decorators import officer_required, member_required
-from .models import Event, RSVP
+
+from accounts.decorators import member_required, officer_required, role_required
 from .forms import EventForm, RSVPForm
+from .models import Event, RSVP
 
 
 # ==============================================================================
@@ -21,21 +25,21 @@ from .forms import EventForm, RSVPForm
 def event_create(request):
     """
     Officer view to create a new organization event.
-    Automatically assigns created_by to the logged-in officer.
+    Automatically assigns created_by to the logged-in officer inside an atomic transaction.
     """
     if request.method == 'POST':
         form = EventForm(request.POST)
         if form.is_valid():
-            event = form.save(commit=False)
-            event.created_by = request.user
-            event.save()
+            with transaction.atomic():
+                event = form.save(commit=False)
+                event.created_by = request.user
+                event.save()
             messages.success(
                 request,
                 f'Event "{event.title}" has been successfully published!'
             )
             return redirect('events:officer_event_list')
-        else:
-            messages.error(request, 'Please correct the errors in the event form.')
+        messages.error(request, 'Please correct the errors in the event form.')
     else:
         form = EventForm()
 
@@ -54,20 +58,26 @@ create_event = event_create  # Alias for base.html compatibility
 def event_update(request, pk):
     """
     Officer view to edit an existing organization event.
+    Enforces object-level ownership (IDOR protection) and atomic persistence.
     """
     event = get_object_or_404(Event, pk=pk)
+
+    if event.created_by != request.user and not request.user.is_superuser:
+        return HttpResponseForbidden(
+            '403 Forbidden: You do not have permission to edit an event created by another officer.'
+        )
 
     if request.method == 'POST':
         form = EventForm(request.POST, instance=event)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(
                 request,
                 f'Event "{event.title}" details have been updated successfully!'
             )
             return redirect('events:officer_event_list')
-        else:
-            messages.error(request, 'Please correct the highlighted errors.')
+        messages.error(request, 'Please correct the highlighted errors.')
     else:
         form = EventForm(instance=event)
 
@@ -84,12 +94,19 @@ def event_update(request, pk):
 def event_delete(request, pk):
     """
     Officer view to confirm and delete an event.
+    Enforces object-level ownership (IDOR protection) and atomic cascade deletion.
     """
     event = get_object_or_404(Event, pk=pk)
 
+    if event.created_by != request.user and not request.user.is_superuser:
+        return HttpResponseForbidden(
+            '403 Forbidden: You do not have permission to delete an event created by another officer.'
+        )
+
     if request.method == 'POST':
         title = event.title
-        event.delete()
+        with transaction.atomic():
+            event.delete()
         messages.success(request, f'Event "{title}" has been permanently deleted.')
         return redirect('events:officer_event_list')
 
@@ -103,13 +120,14 @@ def event_delete(request, pk):
 @officer_required
 def officer_event_list(request):
     """
-    Officer management table showing all events authored by this officer
-    with live RSVP totals and quick actions.
+    Officer management table showing events authored by this officer (or all for superuser).
+    Uses select_related and prefetch_related to prevent N+1 queries.
     """
+    base_qs = Event.objects.select_related('created_by').prefetch_related('rsvps')
     if request.user.is_superuser:
-        events = Event.objects.all().order_by('-date_time')
+        events = base_qs.order_by('-date_time')
     else:
-        events = Event.objects.filter(created_by=request.user).order_by('-date_time')
+        events = base_qs.filter(created_by=request.user).order_by('-date_time')
 
     return render(request, 'events/officer_event_list.html', {
         'events': events,
@@ -121,56 +139,52 @@ def officer_event_list(request):
 @officer_required
 def attendance_tracker(request):
     """
-    Officer Attendance Tracker: displays all organization events alongside
+    Officer Attendance Tracker: displays organization events alongside
     confirmed attendee counts and roster inspection links.
+    Uses select_related and prefetch_related to prevent N+1 queries.
     """
-    events = Event.objects.all().order_by('-date_time')
+    base_qs = Event.objects.select_related('created_by').prefetch_related('rsvps')
+    if request.user.is_superuser:
+        events = base_qs.order_by('-date_time')
+    else:
+        events = base_qs.filter(created_by=request.user).order_by('-date_time')
+
     return render(request, 'events/attendance_tracker.html', {
         'events': events,
         'page_title': 'Live Attendance Tracker',
     })
 
 
-@login_required
-@officer_required
-def export_reports(request):
-    """
-    Officer Export Reports stub / placeholder.
-    """
-    return render(request, 'events/placeholder.html', {
-        'feature_title': 'Export Attendance & Event Reports',
-        'badge_label': 'Officer Feature',
-        'description': 'Automated PDF/CSV attendance rosters and analytical summaries will be exported here.',
-        'back_url': 'accounts:officer_dashboard',
-    })
-
-
 # ==============================================================================
-# Member & General Event Views
+# Member & Shared Event Views
 # ==============================================================================
 
 @login_required
+@member_required
 def upcoming_events(request):
     """
     Member View: Read-only directory of all future organization events.
-    Displays venue, scheduled time, available spots, and the user's current RSVP status.
+    Uses select_related and prefetch_related to prevent N+1 queries.
     """
-    events = Event.objects.filter(date_time__gte=timezone.now()).order_by('date_time')
+    events = (
+        Event.objects.filter(date_time__gte=timezone.now())
+        .select_related('created_by')
+        .prefetch_related('rsvps')
+        .order_by('date_time')
+    )
 
-    # Annotate events with user's current RSVP status
-    user_rsvps = {}
-    if request.user.is_authenticated:
-        user_rsvps = {
-            r.event_id: r.status
-            for r in RSVP.objects.filter(user=request.user)
-        }
+    user_rsvps = {
+        r.event_id: r.status
+        for r in RSVP.objects.filter(user=request.user)
+    }
 
-    events_data = []
-    for ev in events:
-        events_data.append({
+    events_data = [
+        {
             'event': ev,
             'user_rsvp_status': user_rsvps.get(ev.id),
-        })
+        }
+        for ev in events
+    ]
 
     return render(request, 'events/event_list.html', {
         'events_data': events_data,
@@ -179,6 +193,7 @@ def upcoming_events(request):
 
 
 @login_required
+@role_required(['OFFICER', 'MEMBER'])
 def event_detail(request, pk):
     """
     Detailed event view:
@@ -186,11 +201,18 @@ def event_detail(request, pk):
     - Members: Interactive RSVP submission/toggle card.
     - Officers/Superusers: Full attendee roster table with member details and timestamps.
     """
-    event = get_object_or_404(Event, pk=pk)
+    event = get_object_or_404(
+        Event.objects.select_related('created_by').prefetch_related('rsvps'),
+        pk=pk,
+    )
     user_rsvp = event.get_user_rsvp(request.user)
     attendees = event.rsvps.select_related('user').order_by('-timestamp')
 
-    rsvp_form = RSVPForm(instance=user_rsvp) if user_rsvp else RSVPForm(initial={'status': RSVP.Status.GOING})
+    rsvp_form = (
+        RSVPForm(instance=user_rsvp)
+        if user_rsvp
+        else RSVPForm(initial={'status': RSVP.Status.GOING})
+    )
 
     return render(request, 'events/event_detail.html', {
         'event': event,
@@ -202,35 +224,57 @@ def event_detail(request, pk):
 
 
 @login_required
+@member_required
 def rsvp_event(request, pk):
     """
     Handles POST requests from members marking or toggling their RSVP attendance.
-    Validates capacity constraints before allowing a 'GOING' registration.
+    Validates form data, enforces capacity limits inside an atomic transaction,
+    and handles IntegrityError gracefully if a duplicate RSVP constraint occurs.
     """
-    event = get_object_or_404(Event, pk=pk)
-
     if request.method != 'POST':
         return redirect('events:event_detail', pk=pk)
 
-    status = request.POST.get('status', RSVP.Status.GOING)
-    if status not in [RSVP.Status.GOING, RSVP.Status.NOT_GOING]:
-        status = RSVP.Status.GOING
-
-    existing_rsvp = RSVP.objects.filter(event=event, user=request.user).first()
-
-    # Capacity check: cannot join if event is full and user was not already GOING
-    if status == RSVP.Status.GOING and event.is_full and (not existing_rsvp or existing_rsvp.status != RSVP.Status.GOING):
-        messages.error(
-            request,
-            f'Sorry, "{event.title}" has reached its maximum attendee capacity of {event.capacity}.'
-        )
+    form = RSVPForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Invalid RSVP submission. Please select a valid attendance status.')
         return redirect('events:event_detail', pk=pk)
 
-    rsvp_obj, created = RSVP.objects.update_or_create(
-        event=event,
-        user=request.user,
-        defaults={'status': status}
-    )
+    status = form.cleaned_data['status']
+
+    try:
+        with transaction.atomic():
+            # Lock the event row during the capacity check to prevent overbooking races.
+            event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
+            existing_rsvp = RSVP.objects.filter(event=event, user=request.user).first()
+
+            if (
+                status == RSVP.Status.GOING
+                and event.is_full
+                and (not existing_rsvp or existing_rsvp.status != RSVP.Status.GOING)
+            ):
+                messages.error(
+                    request,
+                    f'Sorry, "{event.title}" has reached its maximum attendee capacity of {event.capacity}.'
+                )
+                return redirect('events:event_detail', pk=pk)
+
+            RSVP.objects.update_or_create(
+                event=event,
+                user=request.user,
+                defaults={'status': status},
+            )
+    except IntegrityError:
+        # Handle concurrent double-submission gracefully under unique_together=('event', 'user').
+        existing_rsvp = RSVP.objects.filter(event_id=pk, user=request.user).first()
+        if existing_rsvp:
+            existing_rsvp.status = status
+            existing_rsvp.save(update_fields=['status', 'timestamp'])
+        else:
+            messages.warning(
+                request,
+                'Your RSVP could not be processed due to a duplicate submission conflict. Please try again.'
+            )
+            return redirect('events:event_detail', pk=pk)
 
     if status == RSVP.Status.GOING:
         messages.success(
@@ -252,7 +296,11 @@ def my_rsvps(request):
     """
     Member View: Lists all events the member has registered attendance for.
     """
-    rsvps = RSVP.objects.filter(user=request.user).select_related('event').order_by('-timestamp')
+    rsvps = (
+        RSVP.objects.filter(user=request.user)
+        .select_related('event', 'event__created_by')
+        .order_by('-timestamp')
+    )
 
     return render(request, 'events/my_rsvps.html', {
         'rsvps': rsvps,

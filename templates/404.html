@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found (404){% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 3.5rem auto; text-align: center;">
+  <div class="card" style="padding: 3rem 2rem;">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background-color: var(--primary-light); color: var(--primary); margin-bottom: 1.25rem;">
+      <svg style="width: 36px; height: 36px; fill: currentColor;" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/>
+      </svg>
+    </div>
+
+    <div style="margin-bottom: 0.75rem;">
+      <span class="badge badge-info" style="font-size: 0.85rem; padding: 0.35rem 0.85rem;">Error 404</span>
+    </div>
+
+    <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.75rem;">
+      Page Not Found
+    </h1>
+
+    <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.7; max-width: 480px; margin: 0 auto 2rem;">
+      The page or event record you are looking for does not exist, may have been removed, or the URL might be incorrect.
+    </p>
+
+    <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:dashboard_redirect' %}" class="btn btn-primary">
+          &larr; Return to Dashboard
+        </a>
+      {% else %}
+        <a href="{% url 'accounts:home' %}" class="btn btn-primary">
+          &larr; Return to Home
+        </a>
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline">
+          Log In
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

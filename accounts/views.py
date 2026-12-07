@@ -112,16 +112,20 @@ def officer_dashboard_view(request):
     Queries real events authored by the officer.
     """
     from django.utils import timezone
-    from events.models import Event
+    from events.models import Event, RSVP
 
+    base_qs = Event.objects.select_related('created_by').prefetch_related('rsvps')
     if request.user.is_superuser:
-        events = Event.objects.all().order_by('-date_time')
+        events = base_qs.order_by('-date_time')
     else:
-        events = Event.objects.filter(created_by=request.user).order_by('-date_time')
+        events = base_qs.filter(created_by=request.user).order_by('-date_time')
 
-    total_events = events.count()
-    upcoming_count = events.filter(date_time__gte=timezone.now()).count()
-    total_capacity = sum(e.capacity for e in events)
+    now = timezone.now()
+    events_list = list(events)
+    total_events = len(events_list)
+    upcoming_count = sum(1 for e in events_list if e.date_time >= now)
+    total_capacity = sum(e.capacity for e in events_list)
+    total_rsvps = sum(e.confirmed_count for e in events_list)
 
     context = {
         'page_title': 'Officer Dashboard',
@@ -130,8 +134,9 @@ def officer_dashboard_view(request):
             'total_events': total_events,
             'upcoming_events': upcoming_count,
             'total_capacity': total_capacity,
+            'total_rsvps': total_rsvps,
         },
-        'events': events[:5],
+        'events': events_list[:5],
     }
     return render(request, 'accounts/officer_dashboard.html', context)
 
@@ -147,21 +152,28 @@ def member_dashboard_view(request):
     from django.utils import timezone
     from events.models import Event, RSVP
 
-    all_upcoming = Event.objects.filter(date_time__gte=timezone.now()).order_by('date_time')
+    all_upcoming = (
+        Event.objects.filter(date_time__gte=timezone.now())
+        .select_related('created_by')
+        .prefetch_related('rsvps')
+        .order_by('date_time')
+    )
     user_rsvps = {
         r.event_id: r.status
         for r in RSVP.objects.filter(user=request.user)
     }
 
-    my_confirmed_rsvps = RSVP.objects.filter(user=request.user, status='GOING').count()
-    total_upcoming = all_upcoming.count()
+    my_confirmed_rsvps = sum(1 for status in user_rsvps.values() if status == RSVP.Status.GOING)
+    upcoming_events_list = list(all_upcoming)
+    total_upcoming = len(upcoming_events_list)
 
-    upcoming_list = []
-    for ev in all_upcoming[:4]:
-        upcoming_list.append({
+    upcoming_list = [
+        {
             'event': ev,
             'user_rsvp_status': user_rsvps.get(ev.id),
-        })
+        }
+        for ev in upcoming_events_list[:4]
+    ]
 
     context = {
         'page_title': 'Member Dashboard',
