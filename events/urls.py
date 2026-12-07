@@ -16,7 +16,6 @@ urlpatterns = [
     path('<int:pk>/edit/', views.event_update, name='event_update'),
     path('<int:pk>/delete/', views.event_delete, name='event_delete'),
     path('attendance/', views.attendance_tracker, name='attendance_tracker'),
-    path('reports/', views.export_reports, name='export_reports'),
 
     # Member Event Directory & RSVP
     path('', views.upcoming_events, name='event_list'),
