@@ -5,6 +5,7 @@ Defines Event and RSVP models with attendance metrics and relational constraints
 
 from django.db import models
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.utils import timezone
 
 
@@ -32,6 +33,7 @@ class Event(models.Model):
     )
     capacity = models.PositiveIntegerField(
         default=50,
+        validators=[MinValueValidator(1, message='Event capacity must be at least 1 attendee.')],
         help_text='Maximum number of allowed attendees.'
     )
     created_by = models.ForeignKey(
@@ -65,7 +67,10 @@ class Event(models.Model):
 
     @property
     def confirmed_count(self):
-        """Number of confirmed attendees."""
+        """Number of confirmed attendees (uses prefetch_related cache when available)."""
+        prefetched = getattr(self, '_prefetched_objects_cache', {})
+        if 'rsvps' in prefetched:
+            return sum(1 for r in prefetched['rsvps'] if r.status == RSVP.Status.GOING)
         return self.confirmed_rsvps.count()
 
     @property
