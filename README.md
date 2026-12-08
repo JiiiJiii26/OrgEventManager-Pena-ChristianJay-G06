@@ -2,7 +2,7 @@
 
 > **Repository Name: OrgEventManager-Pena-ChristianJay-G06**  
 > Student Organization Event & Attendance Management System  
-> **Deployment Link:** `[Insert Render Link Here Later]`  
+> **Deployment Link:** https://orgeventmanager-pena-christianjay-g06.onrender.com  
 > Phase 1: Project Setup + Account Feature  
 > Phase 2: Core Feature (Vertical Slice) — Event Management & RSVP Attendance Tracking  
 > Phase 3: Hardening of Core Features, Custom Error Pages & Automated Testing  
@@ -165,7 +165,7 @@ python manage.py test
 
 ## ☁️ Production Deployment (Render + Gunicorn + WhiteNoise + Supabase)
 
-**Live Deployment Link:** `[Insert Render Link Here Later]`
+**Live Deployment Link:** https://orgeventmanager-pena-christianjay-g06.onrender.com
 
 OrgEventManager is configured for zero-downtime cloud deployment on **Render** using **Gunicorn** as the WSGI HTTP server, **WhiteNoise** for compressed/manifest static asset serving, and **Supabase PostgreSQL** for persistent relational storage:
 
@@ -177,5 +177,5 @@ OrgEventManager is configured for zero-downtime cloud deployment on **Render** u
    - `DATABASE_URL`: Supabase PostgreSQL connection string (`?sslmode=require`)
    - `SECRET_KEY`: Strong 50+ character Django secret key
    - `DEBUG`: `False`
-   - `ALLOWED_HOSTS`: Your Render hostname (e.g. `orgeventmanager.onrender.com`) or `*` for initial setup
-   - `CSRF_TRUSTED_ORIGINS`: `https://<your-app>.onrender.com` (defaults to `https://*.onrender.com`)
+   - `ALLOWED_HOSTS`: `orgeventmanager-pena-christianjay-g06.onrender.com` (or `*` during initial setup)
+   - `CSRF_TRUSTED_ORIGINS`: `https://orgeventmanager-pena-christianjay-g06.onrender.com` (defaults to `https://*.onrender.com`)
