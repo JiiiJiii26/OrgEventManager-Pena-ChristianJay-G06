@@ -2,9 +2,11 @@
 
 > **Repository Name: OrgEventManager-Pena-ChristianJay-G06**  
 > Student Organization Event & Attendance Management System  
+> **Deployment Link:** `[Insert Render Link Here Later]`  
 > Phase 1: Project Setup + Account Feature  
 > Phase 2: Core Feature (Vertical Slice) — Event Management & RSVP Attendance Tracking  
-> Phase 3: Hardening of Core Features, Custom Error Pages & Automated Testing
+> Phase 3: Hardening of Core Features, Custom Error Pages & Automated Testing  
+> Phase 4: Production Deployment (Render, Gunicorn, WhiteNoise, Supabase) & Final SRS/SDD
 
 ---
 
@@ -19,8 +21,10 @@ The project is built on **Django 5** and backed by **Supabase PostgreSQL**.
 ## 🛠️ Tech Stack
 
 - **Backend & Web Framework**: Python 3.12+ / Django 5.x (`django.contrib.auth`, `django.contrib.messages`)
+- **Production WSGI & Static Serving**: **Gunicorn** (`gunicorn`) & **WhiteNoise** (`whitenoise` with `CompressedManifestStaticFilesStorage`)
 - **Database Engine**: **Supabase PostgreSQL** (Strictly NOT SQLite) with SSL enforcement (`sslmode=require`)
 - **Database Connectors**: `psycopg2-binary>=2.9.9`, `dj-database-url>=2.1.0`
+- **Cloud Hosting**: **Render** (`render.yaml` + `build.sh`)
 - **Environment & Secrets**: `python-dotenv>=1.0.1` (managed via `.env`, excluded in `.gitignore`)
 - **Image Processing**: `Pillow>=10.2.0` (for user profile avatars)
 - **Frontend Architecture**: Django Templates styled with responsive, clean custom CSS
@@ -55,6 +59,8 @@ Development strictly adheres to GitFlow conventions:
 - **`hardening/security-and-validation`**: Phase 3 security hardening (IDOR protection, atomic transactions, query optimization, custom `404`/`500` pages, form/model validation).
 - **`test/core-feature-tests`**: Phase 3 comprehensive automated test suite (`events/tests.py`).
 - **`fix/pd2-outstanding-issues`**: Phase 3 cleanup of PD2 placeholders, dashboard metrics, documentation, and PD3 Hardening Report.
+- **`deploy/production-settings`**: Phase 4 production configuration (Gunicorn, WhiteNoise, `build.sh`, `render.yaml`, `CSRF_TRUSTED_ORIGINS`, `ALLOWED_HOSTS`).
+- **`fix/documentation`**: Phase 4 documentation updates (`README.md`) and Final SRS/SDD (`docs/Final-SRS-Content.txt`).
 
 All feature branches are retained on the remote repository (`origin`) for review and verification.
 
@@ -154,3 +160,22 @@ python manage.py test
 > ```powershell
 > python manage.py test --keepdb
 > ```
+
+---
+
+## ☁️ Production Deployment (Render + Gunicorn + WhiteNoise + Supabase)
+
+**Live Deployment Link:** `[Insert Render Link Here Later]`
+
+OrgEventManager is configured for zero-downtime cloud deployment on **Render** using **Gunicorn** as the WSGI HTTP server, **WhiteNoise** for compressed/manifest static asset serving, and **Supabase PostgreSQL** for persistent relational storage:
+
+1. **Build Script (`build.sh`)**: Runs automatically during Render deploys to install dependencies (`pip install -r requirements.txt`), collect and compress static files (`python manage.py collectstatic --no-input`), and apply database migrations (`python manage.py migrate`).
+2. **WSGI Server (`Gunicorn`)**: Render starts the application via `gunicorn orgevent.wsgi:application`.
+3. **Static Files (`WhiteNoise`)**: `whitenoise.middleware.WhiteNoiseMiddleware` sits immediately after `SecurityMiddleware` and pairs with `CompressedManifestStaticFilesStorage` (`STORAGES['staticfiles']`) so Django serves CSS and static assets directly without needing a separate CDN or Nginx container.
+4. **Managed PostgreSQL (`Supabase`)**: Production traffic connects over SSL (`sslmode=require`) to Supabase PostgreSQL via `DATABASE_URL` parsed by `dj-database-url`.
+5. **Environment Variables (Configured in Render Dashboard)**:
+   - `DATABASE_URL`: Supabase PostgreSQL connection string (`?sslmode=require`)
+   - `SECRET_KEY`: Strong 50+ character Django secret key
+   - `DEBUG`: `False`
+   - `ALLOWED_HOSTS`: Your Render hostname (e.g. `orgeventmanager.onrender.com`) or `*` for initial setup
+   - `CSRF_TRUSTED_ORIGINS`: `https://<your-app>.onrender.com` (defaults to `https://*.onrender.com`)
