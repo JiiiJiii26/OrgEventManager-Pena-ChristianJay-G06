@@ -10,7 +10,7 @@ Subtitle          : Student Organization Event & Attendance Management System
 Student Name      : Pena, Christian Jay
 Section           : G06
 Course / Project  : Project Development 4 (Final SRS, Hardening & Deployment)
-Deployment Link   : [Insert Render Link Here Later]
+Deployment Link   : https://orgeventmanager-pena-christianjay-g06.onrender.com
 GitHub Repository : https://github.com/JiiiJiii26/OrgEventManager-Pena-ChristianJay-G06
 Document Version  : 4.0 (Final Release)
 Date              : December 8, 2026
